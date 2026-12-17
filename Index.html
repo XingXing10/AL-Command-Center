@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AL Command Center — Project Hub</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono for Digital Clock -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        emerald: {
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            900: '#064e3b',
+                            950: '#022c22',
+                        },
+                        gold: {
+                            300: '#fcd34d',
+                            400: '#fbbf24',
+                            500: '#d4af37',
+                            600: '#b89628',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Black Gradient & Ambient Glow Background */
+        body {
+            background-color: #050706;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(212, 175, 55, 0.06) 0%, transparent 45%),
+                linear-gradient(160deg, #050706 0%, #090e0c 50%, #030404 100%);
+            background-attachment: fixed;
+            color: #e5e7eb;
+            min-height: 100vh;
+        }
+
+        /* Glassmorphism Card with Emerald border & Gold hover glow */
+        .hub-card {
+            background: rgba(12, 18, 16, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(16, 185, 129, 0.22);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .hub-card:hover {
+            border-color: rgba(212, 175, 55, 0.65);
+            box-shadow: 0 12px 35px -8px rgba(212, 175, 55, 0.16), 0 0 18px rgba(16, 185, 129, 0.1);
+            transform: translateY(-3px);
+        }
+
+        /* Subtle gold text gradient */
+        .text-gold-gradient {
+            background: linear-gradient(135deg, #fcd34d 0%, #d4af37 50%, #b89628 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #070a09;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #10b98144;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d4af3788;
+        }
+
+        /* Modal backdrop transition */
+        .modal-backdrop {
+            background: rgba(2, 4, 3, 0.82);
+            backdrop-filter: blur(6px);
+        }
+
+        /* Toast notification animation */
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-gold-300">
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- Header & Live Clock -->
+        <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-emerald-500/20">
+            <div class="flex items-center gap-3.5">
+                <!-- Brand Icon -->
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 p-[1px] shadow-lg shadow-emerald-950/60 flex-shrink-0">
+                    <div class="w-full h-full bg-[#070b0a] rounded-[11px] flex items-center justify-center">
+                        <i data-lucide="layout-grid" class="w-5 h-5 text-gold-400"></i>
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white flex items-center gap-2">
+                        <span>AL <span class="text-gold-gradient">Command Center</span></span>
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Right Side: Live Clock + Settings Menu -->
+            <div class="flex items-center justify-between md:justify-end gap-3 sm:gap-4">
+                <!-- Live Digital Clock (WIB) -->
+                <div class="px-4 py-2 rounded-xl bg-[#0b110f]/90 border border-emerald-500/25 shadow-inner text-right">
+                    <div id="live-clock" class="font-mono text-lg sm:text-xl font-bold text-emerald-400 tracking-wider leading-none">
+                        --:--:-- <span class="text-xs font-sans font-medium text-gold-400 ml-0.5">WIB</span>
+                    </div>
+                    <div id="live-date" class="text-[11px] sm:text-xs text-gray-400 mt-1 font-medium">
+                        Memuat tanggal...
+                    </div>
+                </div>
+
+                <!-- Settings Dropdown (Export/Import JSON) -->
+                <div class="relative">
+                    <button id="btn-settings" onclick="toggleSettingsMenu()" title="Pengaturan & Backup"
+                        class="p-2.5 sm:p-3 rounded-xl bg-[#0b110f] border border-emerald-500/25 hover:border-gold-500/60 text-gray-300 hover:text-gold-400 transition-colors focus:outline-none">
+                        <i data-lucide="settings" class="w-5 h-5"></i>
+                    </button>
+                    <div id="settings-menu" class="hidden absolute right-0 mt-2 w-56 rounded-xl bg-[#0d1412] border border-emerald-500/30 shadow-2xl py-1.5 z-40">
+                        <div class="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-500">Manajemen Data</div>
+                        <button onclick="exportConfig()" class="w-full px-3 py-2 text-left text-sm text-gray-200 hover:bg-emerald-500/15 hover:text-gold-300 flex items-center gap-2.5 transition-colors">
+                            <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i> Export JSON (Backup)
+                        </button>
+                        <button onclick="triggerImport()" class="w-full px-3 py-2 text-left text-sm text-gray-200 hover:bg-emerald-500/15 hover:text-gold-300 flex items-center gap-2.5 transition-colors">
+                            <i data-lucide="upload" class="w-4 h-4 text-gold-400"></i> Import JSON (Restore)
+                        </button>
+                        <div class="my-1 border-t border-emerald-500/15"></div>
+                        <button onclick="openResetModal()" class="w-full px-3 py-2 text-left text-sm text-rose-400 hover:bg-rose-500/10 flex items-center gap-2.5 transition-colors">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset ke Default
+                        </button>
+                    </div>
+                    <!-- Hidden file input for JSON Import -->
+                    <input type="file" id="import-file-input" accept=".json" class="hidden" onchange="importConfig(event)">
+                </div>
+            </div>
+        </header>
+
+        <!-- Summary Statistics -->
+        <section class="grid grid-cols-3 gap-3 sm:gap-4 mt-6">
+            <div class="hub-card rounded-xl p-3.5 sm:p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] sm:text-xs font-medium text-gray-400 uppercase tracking-wider">Total Project</p>
+                    <p id="stat-total" class="text-xl sm:text-2xl font-bold text-white mt-0.5 font-mono">0</p>
+                </div>
+                <div class="hidden sm:flex w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 items-center justify-center text-emerald-400">
+                    <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="hub-card rounded-xl p-3.5 sm:p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] sm:text-xs font-medium text-gray-400 uppercase tracking-wider">Terhubung</p>
+                    <p id="stat-connected" class="text-xl sm:text-2xl font-bold text-emerald-400 mt-0.5 font-mono">0</p>
+                </div>
+                <div class="hidden sm:flex w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 items-center justify-center text-emerald-400">
+                    <i data-lucide="link-2" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="hub-card rounded-xl p-3.5 sm:p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] sm:text-xs font-medium text-gray-400 uppercase tracking-wider">Kategori</p>
+                    <p id="stat-categories" class="text-xl sm:text-2xl font-bold text-gold-400 mt-0.5 font-mono">0</p>
+                </div>
+                <div class="hidden sm:flex w-10 h-10 rounded-lg bg-gold-500/10 border border-gold-500/20 items-center justify-center text-gold-400">
+                    <i data-lucide="folder-kanban" class="w-5 h-5"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Controls: Search, Filter & Add Project Button -->
+        <section class="mt-6 flex flex-col lg:flex-row gap-3.5 items-stretch lg:items-center justify-between">
+            <!-- Search Bar -->
+            <div class="relative flex-1 max-w-full lg:max-w-md">
+                <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input type="text" id="search-input" oninput="renderProjects()"
+                    placeholder="Cari nama project, deskripsi, atau database..."
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#0b110f] border border-emerald-500/25 focus:border-gold-400 focus:ring-1 focus:ring-gold-400/50 text-sm text-white placeholder-gray-500 outline-none transition-all">
+            </div>
+
+            <!-- Category Pills & Add Button -->
+            <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                <!-- Category Filter Pills (Horizontal scroll on mobile) -->
+                <div id="category-filters" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Add Project Button -->
+                <button onclick="openAddModal()"
+                    class="flex-shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-gold-500 text-white font-semibold text-sm shadow-lg shadow-emerald-950/60 border border-emerald-400/30 hover:border-gold-300/60 transition-all active:scale-95">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Tambah Project</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Projects Grid -->
+        <main id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mt-6 pb-12">
+            <!-- Project cards rendered dynamically by JavaScript -->
+        </main>
+
+        <!-- Empty State (shown when search/filter yields no results) -->
+        <div id="empty-state" class="hidden flex-col items-center justify-center py-16 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-[#0b110f] border border-emerald-500/20 flex items-center justify-center text-gray-500 mb-4">
+                <i data-lucide="search-x" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-200">Project tidak ditemukan</h3>
+            <p class="text-sm text-gray-400 mt-1 max-w-sm">Coba gunakan kata kunci pencarian lain atau pilih kategori "Semua".</p>
+        </div>
+
+        <!-- Footer -->
+        <footer class="pt-6 border-t border-emerald-500/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+            <div>&copy; <span id="footer-year">2026</span> AL Command Center — Project Hub.</div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>Tersimpan otomatis di browser (localStorage)</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Modal: Add / Edit Project -->
+    <div id="project-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+        <div class="w-full max-w-lg rounded-2xl bg-[#0c1311] border border-emerald-500/35 shadow-2xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-emerald-500/20 flex items-center justify-between bg-[#090e0c]">
+                <h2 id="modal-title" class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-5 h-5 text-gold-400"></i>
+                    <span>Edit Link Project</span>
+                </h2>
+                <button onclick="closeModal('project-modal')" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Friendly Notice when clicking unlinked '#' card -->
+            <div id="modal-unlinked-alert" class="hidden mx-6 mt-4 p-3 rounded-xl bg-gold-500/10 border border-gold-500/30 text-gold-300 text-xs flex items-start gap-2.5">
+                <i data-lucide="info" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+                <span>Link untuk project ini belum diatur. Silakan tempelkan URL Web App atau Google Sheet/Drive asli Anda di bawah ini lalu klik <b>Simpan</b>.</span>
+            </div>
+
+            <!-- Modal Form -->
+            <form id="project-form" onsubmit="saveProject(event)" class="p-6 space-y-4">
+                <input type="hidden" id="form-id">
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Nama Project <span class="text-emerald-400">*</span></label>
+                    <input type="text" id="form-name" required placeholder="Contoh: Sales Monitoring Dashboard 2026"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b0a] border border-emerald-500/25 focus:border-gold-400 text-sm text-white outline-none transition-colors">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1.5">Kategori</label>
+                        <select id="form-category"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b0a] border border-emerald-500/25 focus:border-gold-400 text-sm text-white outline-none transition-colors">
+                            <option value="Sales & Monitoring">Sales & Monitoring</option>
+                            <option value="Field Visit">Field Visit</option>
+                            <option value="Mapping & Database">Mapping & Database</option>
+                            <option value="Lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1.5">Label Tombol Utama</label>
+                        <input type="text" id="form-app-label" placeholder="Buka Web App"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b0a] border border-emerald-500/25 focus:border-gold-400 text-sm text-white outline-none transition-colors">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Deskripsi Singkat</label>
+                    <textarea id="form-desc" rows="2" placeholder="Ringkasan fungsi dan file database terkait..."
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b0a] border border-emerald-500/25 focus:border-gold-400 text-sm text-white outline-none transition-colors resize-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-emerald-400 mb-1.5 flex items-center gap-1.5">
+                        <i data-lucide="globe" class="w-3.5 h-3.5"></i> URL Web App Utama (GitHub Pages / Apps Script)
+                    </label>
+                    <input type="text" id="form-app-url" placeholder="https://... (kosongkan atau isi # jika belum ada)"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b0a] border border-emerald-500/35 focus:border-gold-400 text-sm text-white font-mono outline-none transition-colors">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-gold-400 mb-1.5 flex items-center gap-1.5">
+                            <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i> URL Pendukung (Google Drive / Sheet)
+                        </label>
+                        <input type="text" id="form-drive-url" placeholder="https://drive.google.com/..."
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b0a] border border-emerald-500/25 focus:border-gold-400 text-sm text-white font-mono outline-none transition-colors">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1.5">Label Pendukung</label>
+                        <input type="text" id="form-drive-label" placeholder="Folder Drive"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b0a] border border-emerald-500/25 focus:border-gold-400 text-sm text-white outline-none transition-colors">
+                    </div>
+                </div>
+
+                <!-- Modal Footer Actions -->
+                <div class="pt-3 border-t border-emerald-500/15 flex items-center justify-between gap-3">
+                    <button type="button" id="btn-delete-project" onclick="deleteCurrentProject()"
+                        class="hidden px-3.5 py-2 rounded-xl text-xs font-medium text-rose-400 hover:bg-rose-500/15 border border-transparent hover:border-rose-500/30 transition-colors flex items-center gap-1.5">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+                    </button>
+                    <div class="flex items-center gap-2.5 ml-auto">
+                        <button type="button" onclick="closeModal('project-modal')"
+                            class="px-4 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white bg-white/5 hover:bg-white/10 transition-colors">
+                            Batal
+                        </button>
+                        <button type="submit"
+                            class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/40 shadow-lg shadow-emerald-950/60 transition-all active:scale-95">
+                            Simpan
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Confirm Reset -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+        <div class="w-full max-w-sm rounded-2xl bg-[#0c1311] border border-rose-500/35 shadow-2xl p-6 text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mx-auto mb-4">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white">Reset ke Default?</h3>
+            <p class="text-sm text-gray-400 mt-2">Semua perubahan link dan project tambahan akan dikembalikan ke daftar awal. Pastikan Anda sudah Export JSON jika perlu backup.</p>
+            <div class="flex items-center justify-center gap-3 mt-6">
+                <button onclick="closeModal('reset-modal')" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-300 bg-white/5 hover:bg-white/10 transition-colors">Batal</button>
+                <button onclick="confirmReset()" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-500 transition-colors">Ya, Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // Storage Key
+        const STORAGE_KEY = 'al_command_center_projects_v1';
+
+        // Categories definition
+        const CATEGORIES = [
+            'Semua',
+            'Sales & Monitoring',
+            'Field Visit',
+            'Mapping & Database',
+            'Lainnya'
+        ];
+
+        // Default Pre-populated Projects
+        const DEFAULT_PROJECTS = [
+            {
+                id: 'sales-monitoring-2026',
+                name: 'Sales Monitoring Dashboard 2026',
+                category: 'Sales & Monitoring',
+                description: 'Monitoring Time Gone, AO & Value, Daily Target, serta perbandingan tim Firdaus & Anggi (File Database Dashboard Sales 2026 - Ver 2).',
+                appUrl: '#',
+                appLabel: 'Buka Web App',
+                driveUrl: '#',
+                driveLabel: 'Dashboard Project',
+                driveType: 'sheet',
+                icon: 'bar-chart-3'
+            },
+            {
+                id: 'visit-store-al',
+                name: 'Visit Store By AL (Project Visit)',
+                category: 'Field Visit',
+                description: 'Form kunjungan toko mobile-friendly, upload multi-foto ke Google Drive, tracking SKU & brand Enesis (Adem Sari, Kispray, Soffell, Vegeta, Plossa, Amunizer RTD, dll).',
+                appUrl: '#',
+                appLabel: 'Buka Web App',
+                driveUrl: '#',
+                driveLabel: 'Project Visit',
+                driveType: 'folder',
+                icon: 'clipboard-check'
+            },
+            {
+                id: 'project-nitik-v2',
+                name: 'Project Nitik Versi 2 (2027)',
+                category: 'Mapping & Database',
+                description: 'Sistem geotagging & database outlet untuk cabang Jambi, Muara Bungo, Sarolangun, dan Kerinci.',
+                appUrl: '#',
+                appLabel: 'Buka Web App',
+                driveUrl: '#',
+                driveLabel: 'Nitik Versi 2',
+                driveType: 'sheet',
+                icon: 'database'
+            },
+            {
+                id: 'project-map-toko',
+                name: 'Project Map — Peta Toko',
+                category: 'Mapping & Database',
+                description: 'Integrasi Google Maps yang membaca koordinat longitude/latitude dari database nitik versi 2 dengan pin Nama Toko.',
+                appUrl: '#',
+                appLabel: 'Buka Peta / App',
+                driveUrl: '#',
+                driveLabel: 'Project Map',
+                driveType: 'folder',
+                icon: 'map-pin'
+            },
+            {
+                id: 'axis-project-alt',
+                name: 'Axis Project (Backup / Alt Visit)',
+                category: 'Field Visit',
+                description: 'Versi alternatif form kunjungan toko & subfolder upload foto terhubung ke Google Apps Script.',
+                appUrl: '#',
+                appLabel: 'Buka Web App',
+                driveUrl: '#',
+                driveLabel: 'Axis Project',
+                driveType: 'folder',
+                icon: 'smartphone'
+            }
+        ];
+
+        // App State
+        let projects = [];
+        let activeCategory = 'Semua';
+
+        // Initialize App
+        function initApp() {
+            loadProjects();
+            renderCategoryFilters();
+            renderProjects();
+            updateClock();
+            setInterval(updateClock, 1000);
+            document.getElementById('footer-year').textContent = new Date().getFullYear();
+            
+            // Close settings menu when clicking outside
+            document.addEventListener('click', (e) => {
+                const menu = document.getElementById('settings-menu');
+                const btn = document.getElementById('btn-settings');
+                if (!menu.contains(e.target) && !btn.contains(e.target)) {
+                    menu.classList.add('hidden');
+                }
+            });
+        }
+
+        // Load from localStorage
+        function loadProjects() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        projects = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error('Gagal membaca localStorage:', e);
+            }
+            projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
+            saveToStorage();
+        }
+
+        // Save to localStorage
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+            } catch (e) {
+                showToast('Gagal menyimpan ke localStorage browser.', 'error');
+            }
+        }
+
+        // Live Clock & Date (WIB / Indonesia)
+        function updateClock() {
+            const now = new Date();
+            const timeOptions = {
+                timeZone: 'Asia/Jakarta',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            };
+            const dateOptions = {
+                timeZone: 'Asia/Jakarta',
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            };
+
+            const timeStr = new Intl.DateTimeFormat('id-ID', timeOptions).format(now).replace(/\./g, ':');
+            const dateStr = new Intl.DateTimeFormat('id-ID', dateOptions).format(now);
+
+            document.getElementById('live-clock').innerHTML = `${timeStr} <span class="text-xs font-sans font-semibold text-gold-400 ml-0.5">WIB</span>`;
+            document.getElementById('live-date').textContent = dateStr;
+        }
+
+        // Check if a URL is valid (not empty and not '#')
+        function isLinkActive(url) {
+            if (!url) return false;
+            const trimmed = url.trim();
+            return trimmed !== '' && trimmed !== '#';
+        }
+
+        // Update Summary Stats
+        function updateStats() {
+            const total = projects.length;
+            const connected = projects.filter(p => isLinkActive(p.appUrl) || isLinkActive(p.driveUrl)).length;
+            const uniqueCategories = new Set(projects.map(p => p.category)).size;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-connected').textContent = connected;
+            document.getElementById('stat-categories').textContent = uniqueCategories;
+        }
+
+        // Render Category Filter Pills
+        function renderCategoryFilters() {
+            const container = document.getElementById('category-filters');
+            container.innerHTML = CATEGORIES.map(cat => {
+                const isActive = cat === activeCategory;
+                const classes = isActive
+                    ? 'bg-emerald-500/20 text-gold-300 border-gold-500/60 shadow-sm'
+                    : 'bg-[#0b110f] text-gray-400 border-emerald-500/20 hover:border-emerald-400/50 hover:text-gray-200';
+                return `
+                    <button onclick="setCategory('${cat}')"
+                        class="whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-medium border transition-all ${classes}">
+                        ${cat}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function setCategory(cat) {
+            activeCategory = cat;
+            renderCategoryFilters();
+            renderProjects();
+        }
+
+        // Category Badge Color Helper
+        function getCategoryBadgeClass(category) {
+            switch (category) {
+                case 'Sales & Monitoring':
+                    return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+                case 'Field Visit':
+                    return 'bg-gold-500/15 text-gold-300 border-gold-500/30';
+                case 'Mapping & Database':
+                    return 'bg-teal-500/15 text-teal-300 border-teal-500/30';
+                default:
+                    return 'bg-gray-500/15 text-gray-300 border-gray-500/30';
+            }
+        }
+
+        // Render Projects Grid
+        function renderProjects() {
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            const grid = document.getElementById('projects-grid');
+            const emptyState = document.getElementById('empty-state');
+
+            const filtered = projects.filter(p => {
+                const matchCat = activeCategory === 'Semua' || p.category === activeCategory;
+                const matchQuery = !query || 
+                    p.name.toLowerCase().includes(query) ||
+                    (p.description && p.description.toLowerCase().includes(query)) ||
+                    (p.driveLabel && p.driveLabel.toLowerCase().includes(query));
+                return matchCat && matchQuery;
+            });
+
+            updateStats();
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            grid.innerHTML = filtered.map(p => {
+                const appConnected = isLinkActive(p.appUrl);
+                const driveConnected = isLinkActive(p.driveUrl);
+                const iconName = p.icon || 'folder-git-2';
+                const driveIcon = p.driveType === 'sheet' ? 'file-spreadsheet' : 'hard-drive';
+
+                return `
+                    <article class="hub-card rounded-2xl p-5 flex flex-col justify-between h-full group relative overflow-hidden">
+                        <!-- Top Subtle Accent Line -->
+                        <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent group-hover:via-gold-400/80 transition-all"></div>
+
+                        <div>
+                            <!-- Card Header: Category & Edit Button -->
+                            <div class="flex items-start justify-between gap-2 mb-3.5">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-medium border ${getCategoryBadgeClass(p.category)}">
+                                    ${p.category}
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    <span title="${appConnected ? 'Link Aktif' : 'Link Belum Diatur'}"
+                                        class="w-2 h-2 rounded-full ${appConnected ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-gray-600'}">
+                                    </span>
+                                    <button onclick="openEditModal('${p.id}', false)" title="Edit Link & Info"
+                                        class="p-1.5 rounded-lg text-gray-400 hover:text-gold-400 hover:bg-gold-500/10 border border-transparent hover:border-gold-500/30 transition-colors">
+                                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Icon & Title -->
+                            <div class="flex items-start gap-3 mb-2.5">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:text-gold-400 group-hover:border-gold-500/40 transition-colors flex-shrink-0">
+                                    <i data-lucide="${iconName}" class="w-5 h-5"></i>
+                                </div>
+                                <h2 class="text-base sm:text-lg font-bold text-white leading-snug group-hover:text-gold-300 transition-colors">
+                                    ${escapeHtml(p.name)}
+                                </h2>
+                            </div>
+
+                            <!-- Description -->
+                            <p class="text-xs sm:text-sm text-gray-400 leading-relaxed mb-5">
+                                ${escapeHtml(p.description || 'Tidak ada deskripsi.')}
+                            </p>
+                        </div>
+
+                        <!-- Quick Actions Footer -->
+                        <div class="pt-3.5 border-t border-emerald-500/15 flex items-center gap-2.5">
+                            <!-- Primary Button: Open Web App -->
+                            <button onclick="handleLinkClick('${p.id}', 'app')"
+                                class="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all active:scale-95
+                                ${appConnected 
+                                    ? 'bg-emerald-600/90 hover:bg-emerald-500 text-white border border-emerald-400/40 shadow-md shadow-emerald-950/60' 
+                                    : 'bg-white/5 hover:bg-gold-500/15 text-gray-300 hover:text-gold-300 border border-emerald-500/25 hover:border-gold-500/50'}">
+                                <span>${escapeHtml(p.appLabel || 'Buka Web App')}</span>
+                                <i data-lucide="${appConnected ? 'external-link' : 'link'}" class="w-3.5 h-3.5"></i>
+                            </button>
+
+                            <!-- Secondary Button: Google Drive / Spreadsheet -->
+                            <button onclick="handleLinkClick('${p.id}', 'drive')" title="${escapeHtml(p.driveLabel || 'Google Drive / Sheet')}"
+                                class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium transition-all active:scale-95 border
+                                ${driveConnected 
+                                    ? 'bg-gold-500/15 hover:bg-gold-500/25 text-gold-300 border-gold-500/40' 
+                                    : 'bg-[#080d0b] hover:bg-white/5 text-gray-400 hover:text-gold-300 border-emerald-500/20'}">
+                                <i data-lucide="${driveIcon}" class="w-4 h-4"></i>
+                                <span class="hidden sm:inline max-w-[100px] truncate">${escapeHtml(p.driveLabel || 'Drive')}</span>
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            // Re-initialize Lucide icons for newly rendered DOM
+            lucide.createIcons();
+        }
+
+        // Handle Clicking Web App or Drive Links
+        function handleLinkClick(projectId, type) {
+            const project = projects.find(p => p.id === projectId);
+            if (!project) return;
+
+            const url = type === 'app' ? project.appUrl : project.driveUrl;
+            if (isLinkActive(url)) {
+                let finalUrl = url.trim();
+                // Ensure protocol exists
+                if (!/^https?:\/\//i.test(finalUrl)) {
+                    finalUrl = 'https://' + finalUrl;
+                }
+                window.open(finalUrl, '_blank', 'noopener,noreferrer');
+            } else {
+                // Open Edit Modal with friendly message
+                openEditModal(projectId, true);
+            }
+        }
+
+        // Modal Controls
+        function openAddModal() {
+            document.getElementById('modal-title').innerHTML = `<i data-lucide="plus-circle" class="w-5 h-5 text-emerald-400"></i> <span>Tambah Project Baru</span>`;
+            document.getElementById('modal-unlinked-alert').classList.add('hidden');
+            document.getElementById('btn-delete-project').classList.add('hidden');
+
+            document.getElementById('form-id').value = '';
+            document.getElementById('form-name').value = '';
+            document.getElementById('form-category').value = 'Sales & Monitoring';
+            document.getElementById('form-app-label').value = 'Buka Web App';
+            document.getElementById('form-desc').value = '';
+            document.getElementById('form-app-url').value = '';
+            document.getElementById('form-drive-url').value = '';
+            document.getElementById('form-drive-label').value = 'Folder Drive';
+
+            document.getElementById('project-modal').classList.remove('hidden');
+            lucide.createIcons();
+            document.getElementById('form-name').focus();
+        }
+
+        function openEditModal(projectId, showUnlinkedWarning = false) {
+            const project = projects.find(p => p.id === projectId);
+            if (!project) return;
+
+            document.getElementById('modal-title').innerHTML = `<i data-lucide="edit-3" class="w-5 h-5 text-gold-400"></i> <span>Edit Link Project</span>`;
+            const alertBox = document.getElementById('modal-unlinked-alert');
+            if (showUnlinkedWarning) {
+                alertBox.classList.remove('hidden');
+            } else {
+                alertBox.classList.add('hidden');
+            }
+
+            document.getElementById('btn-delete-project').classList.remove('hidden');
+
+            document.getElementById('form-id').value = project.id;
+            document.getElementById('form-name').value = project.name;
+            document.getElementById('form-category').value = project.category;
+            document.getElementById('form-app-label').value = project.appLabel || 'Buka Web App';
+            document.getElementById('form-desc').value = project.description || '';
+            document.getElementById('form-app-url').value = (project.appUrl === '#') ? '' : (project.appUrl || '');
+            document.getElementById('form-drive-url').value = (project.driveUrl === '#') ? '' : (project.driveUrl || '');
+            document.getElementById('form-drive-label').value = project.driveLabel || 'Folder Drive';
+
+            document.getElementById('project-modal').classList.remove('hidden');
+            lucide.createIcons();
+            if (showUnlinkedWarning) {
+                document.getElementById('form-app-url').focus();
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // Save Add / Edit Form
+        function saveProject(e) {
+            e.preventDefault();
+            const id = document.getElementById('form-id').value;
+            const name = document.getElementById('form-name').value.trim();
+            const category = document.getElementById('form-category').value;
+            const appLabel = document.getElementById('form-app-label').value.trim() || 'Buka Web App';
+            const description = document.getElementById('form-desc').value.trim();
+            const appUrl = document.getElementById('form-app-url').value.trim() || '#';
+            const driveUrl = document.getElementById('form-drive-url').value.trim() || '#';
+            const driveLabel = document.getElementById('form-drive-label').value.trim() || 'Folder Drive';
+
+            if (!name) return;
+
+            if (id) {
+                // Update existing
+                const index = projects.findIndex(p => p.id === id);
+                if (index !== -1) {
+                    projects[index] = {
+                        ...projects[index],
+                        name,
+                        category,
+                        appLabel,
+                        description,
+                        appUrl,
+                        driveUrl,
+                        driveLabel
+                    };
+                    showToast('Perubahan project berhasil disimpan!', 'success');
+                }
+            } else {
+                // Create new
+                const newProject = {
+                    id: 'proj-' + Date.now(),
+                    name,
+                    category,
+                    appLabel,
+                    description,
+                    appUrl,
+                    driveUrl,
+                    driveLabel,
+                    driveType: category === 'Sales & Monitoring' ? 'sheet' : 'folder',
+                    icon: getDefaultIconForCategory(category)
+                };
+                projects.push(newProject);
+                showToast('Project baru berhasil ditambahkan!', 'success');
+            }
+
+            saveToStorage();
+            closeModal('project-modal');
+            renderProjects();
+        }
+
+        function getDefaultIconForCategory(category) {
+            switch (category) {
+                case 'Sales & Monitoring': return 'trending-up';
+                case 'Field Visit': return 'clipboard-list';
+                case 'Mapping & Database': return 'map';
+                default: return 'rocket';
+            }
+        }
+
+        // Delete Project
+        function deleteCurrentProject() {
+            const id = document.getElementById('form-id').value;
+            if (!id) return;
+            projects = projects.filter(p => p.id !== id);
+            saveToStorage();
+            closeModal('project-modal');
+            renderProjects();
+            showToast('Project telah dihapus.', 'info');
+        }
+
+        // Settings Menu Toggle
+        function toggleSettingsMenu() {
+            const menu = document.getElementById('settings-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // Export JSON Backup
+        function exportConfig() {
+            const dataStr = JSON.stringify(projects, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateTag = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `AL-Command-Center-Backup-${dateTag}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            document.getElementById('settings-menu').classList.add('hidden');
+            showToast('Backup JSON berhasil diunduh!', 'success');
+        }
+
+        // Import JSON Restore
+        function triggerImport() {
+            document.getElementById('settings-menu').classList.add('hidden');
+            document.getElementById('import-file-input').click();
+        }
+
+        function importConfig(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported) && imported.every(item => item.name)) {
+                        projects = imported;
+                        saveToStorage();
+                        renderProjects();
+                        showToast('Konfigurasi JSON berhasil diimpor!', 'success');
+                    } else {
+                        showToast('Format file JSON tidak valid.', 'error');
+                    }
+                } catch (err) {
+                    showToast('Gagal membaca file JSON.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; // reset input
+        }
+
+        // Reset Modal
+        function openResetModal() {
+            document.getElementById('settings-menu').classList.add('hidden');
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function confirmReset() {
+            projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
+            saveToStorage();
+            activeCategory = 'Semua';
+            renderCategoryFilters();
+            renderProjects();
+            closeModal('reset-modal');
+            showToast('Dashboard dikembalikan ke pengaturan awal.', 'info');
+        }
+
+        // Utility: Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Toast Notification Helper
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colorClasses = type === 'success'
+                ? 'bg-[#0b1713] border-emerald-500/50 text-emerald-300'
+                : type === 'error'
+                ? 'bg-[#1a0d0f] border-rose-500/50 text-rose-300'
+                : 'bg-[#14130b] border-gold-500/50 text-gold-300';
+
+            const iconName = type === 'success' ? 'check-circle-2' : type === 'error' ? 'alert-circle' : 'info';
+
+            toast.className = `toast-enter pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium ${colorClasses}`;
+            toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 flex-shrink-0"></i><span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3200);
+        }
+
+        // Boot on load
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
